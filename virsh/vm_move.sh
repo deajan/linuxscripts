@@ -3,11 +3,11 @@
 # Quick and dirty KVM VM local storage move script
 # Written by Orsiris de Jong
 
-SCRIPT_BUILD=2026062901
+SCRIPT_BUILD=2026112001
 
 
 
-LOG_FILE="/var/log/$(basename $0).log"
+LOG_FILE="/var/log/$(basename "$0").log"
 
 
 SCRIPT_GOOD=true
@@ -61,9 +61,9 @@ move_storage() {
                                 xml_ok=true
                         fi
                         if [ "${DRY_RUN}" == true ]; then
-                            log "Would undefine $vm_name"
+                            log "Would undefine ${VM_NAME}"
                         else
-                            log "Undefining $vm_name"
+                            log "Undefining ${VM_NAME}"
                             virsh undefine "${VM_NAME}" --keep-nvram
                             if [ $? != 0 ]; then
                                     log "Undefining $VM_NAME failed" "ERROR"
@@ -88,7 +88,7 @@ move_storage() {
                         fi
                 fi
                 if [ $? != 0 ]; then
-                        log "Failed to blockcopy $VM_NAME to $DST_DIR/$vm_disk" "ERROR"
+                        log "Failed to blockcopy $VM_NAME ${disk_name} to to ${dst_disk_path}" "ERROR"
                         disk_pivoted=false
                         break
                 else
@@ -126,7 +126,7 @@ move_storage() {
                     log "Modifying disk path from \"${src_disk_path}\" to \"${dst_disk_path}\""
                     sed -i "s#${src_disk_path}#${dst_disk_path}#g" "${vm_xml}"
                     if [ $? != 0 ]; then
-                            log "Failed to modify XML file $vm_vml" "ERROR"
+                            log "Failed to modify XML file ${vm_xml}" "ERROR"
                             if [ "${disk_pivoted}" == false ]; then
                                     log "Stopping operation since disks did not pivot yet"
                                      break
@@ -139,6 +139,7 @@ move_storage() {
                             log "XML file check did not succeed" "ERROR"
                             xml_ok=false
                     fi
+                fi
         done
 
         if [ "${xml_ok}" == true ]; then
@@ -235,7 +236,7 @@ if ! virsh list --name --all | grep "^${VM_NAME}$" > /dev/null 2>&1; then
 fi
 
 VM_IS_OFFLINE=false
-if [ "$(virsh domstate ${VM_NAME})" == "shut off" ]; then
+if [ "$(virsh domstate "${VM_NAME}")" == "shut off" ]; then
         VM_IS_OFFLINE=true
 fi
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Machine create script 2026010701
+# Machine create script 2026121701
 
 # Use standard (hd) or UEFI (uefi) boot
 BOOT=hd
@@ -11,8 +11,8 @@ BOOT_TYPE=kernel
 
 # Example for RHEL 10
 OS_VARIANT=rhel10.2
-ISO=/public_vm3/iso/AlmaLinux-10.0-x86_64-dvd.iso
-KICKSTART=/root/ks.el9-10.cfg
+ISO=/ice/iso/AlmaLinux-10.3-x86_64-dvd.iso
+#KICKSTART=/root/ks.el9-10.cfg
 
 # RHEL 9
 #OS_VARIANT=rhel9.6
@@ -50,7 +50,7 @@ KICKSTART=/root/ks.el9-10.cfg
 
 # Proxmox
 #OS_VARIANT=debian12
-#ISO=/public_vm/ISO/proxmox-mail-gateway_8.1-1.iso
+#ISO=/ice/iso/proxmox-mail-gateway_9.0-1.iso
 #BOOT_TYPE=cdrom
 #VIDEO="--video virtio --graphics vnc,listen=127.0.0.1,keymap=fr"
 
@@ -62,20 +62,21 @@ KICKSTART=/root/ks.el9-10.cfg
 
 TENANT=tenant
 VM=haproxy01p.${TENANT}.local
-DISKSIZE=40G
-DISKPATH=/private_vm/vm/${TENANT}
+DISKSIZE=35G
+DISKPATH=/vm_data/${TENANT}
 #DISKPATH=/var/lib/libvirt/images
 DISKFULLPATH="${DISKPATH}/${VM}-disk0.qcow2"
-VCPUS=2
-RAM=3072
-BRIDGE_NAME=br_${TENANT}
-#BRIDGE_NAME=br_dmzint
-#BRIDGE_MTU=1330
+VCPUS=6
+RAM=16384
+BRIDGE_NAME=br_clients0
+BRIDGE_MTU=1330
+VIRTUAL_PORT_TYPE=openvswitch
+VLAN=201
 
 # IO MODE io_uring is fastest on io intesive VMs
-# IO MODE threads is fast
-# IO MODE native has good latency, but may fail with qemu-kvm segfault with cache=none when qcow2 snapshot files exist and vm has high IO pressure on opensuse 
-IO_MODE=,io="threads",cache="writethrough",discard="unmap"
+# IO MODE native with threads is fast
+# IO MODE native has good latency
+IO_MODE=,io="threads",cache="writethrough",disward="unmap"
 # For IO intensive machines, the followng will improve latency at the cost of slighty lower IOPS
 # io=threads still reduces performances overall, so io=native,iothread=x is good
 #IO_MODE=,io="native,driver.iothread=1,driver.queues=${VCPUS} --iothreads 1"
@@ -83,14 +84,14 @@ IO_MODE=,io="threads",cache="writethrough",discard="unmap"
 
 # Paramètres VM
 PRODUCT=vm_elconf
-VERSION=5.0
+VERSION=5.2
 MANUFACTURER=NetPerfect
 VENDOR=netperfect_vm
 
-IP=192.168.21.1
-NETMASK=255.255.255.0
-GATEWAY=192.168.21.254
-NAMESERVER=192.168.21.254
+#IP=192.168.21.1
+#NETMASK=255.255.255.0
+#GATEWAY=192.168.21.254
+#NAMESERVER=192.168.21.254
 
 # Optional params for el_script (contained in kickstart)
 NPF_SCAP_PROFILE=anssi_bp28_high
@@ -123,6 +124,13 @@ if [ -z "${VIDEO}" ]; then
 fi
 
 BRIDGE="--network bridge=${BRIDGE_NAME},mtu.size=${BRIDGE_MTU}"
+if [ -n "${VIRTUAL_PORT_TYPE}" ]; then
+        BRIDGE="${BRIDGE},virtualport.type=${VIRTUAL_PORT_TYPE}"
+fi
+if [ -n "${VLAN}" ]; then
+        BRIDGE="${BRIDGE} --xml \"./devices/interface/vlan/tag/@id=${VLAN}\""
+fi
+
 #PCI_PASSTHROUGH="--host-device pci_0000_03_00_0 --network none"
 
 # 440fx machines as well as libvirt < 9.1.0 still need manual watchdog
